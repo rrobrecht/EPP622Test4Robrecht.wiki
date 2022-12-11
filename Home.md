@@ -52,16 +52,17 @@ mkdir 2_star
 cd 2_star
 ```
 
-As instructed, I used the peach genome as reference. This has already been indexed and can be found under `/lustre/isaac/proj/UTK0208/rnaseq/raw_data/STAR_idx`. I made a symbolic link to it:
+As instructed, I used the peach genome as reference. This has already been indexed and can be found under `/lustre/isaac/proj/UTK0208/rnaseq/raw_data/STAR_idx`. I made a symbolic link to it, and to the original `.fastq` files:
 
 ```
 ln -s /lustre/isaac/proj/UTK0208/rnaseq/raw_data/STAR_gtf_idx .
+ln -s ../0_raw_data/*.fastq .
 ```
 
 Before writing the script, I made a file that contained the names of all the `.fastq` files:
 
 ```
-ls /lustre/isaac/proj/UTK0208/test4/analysis/rrobrech/0_raw_data/*.fastq > filenames.txt
+ls *.fastq > filenames.txt
 ```
 
 Now, for the script. In a file named `starCount.qsh`, I entered the following:
@@ -76,7 +77,7 @@ Now, for the script. In a file named `starCount.qsh`, I entered the following:
 #SBATCH -q condo
 #SBATCH -t 02:00:00
 #SBATCH --mem-per-cpu=8G
-#SBATCH --array=1-3
+#SBATCH --array=1-12
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --mail-user=rrobrech@vols.utk.edu
 
@@ -85,20 +86,24 @@ module load star
 readonefile=$(sed -n -e "${SLURM_ARRAY_TASK_ID} p" filenames.txt)
 echo "readonefile is $readonefile"
 
-readtwofile=$(echo $readonefile | sed 's/_1.fastq.gz/_2.fastq.gz/')
-echo "readtwofile is $readtwofile"
-
-outprefix=$(echo $readonefile | sed 's/_1.fastq.gz//')
+outprefix=$(echo $readonefile | sed 's/.fastq//')
 echo "outprefix is $outprefix"
 
 time \
 STAR \
---genomeDir /lustre/isaac/proj/UTK0208/rnaseq/raw_data/STAR_gtf_idx \
+--genomeDir STAR_gtf_idx \
 --runThreadN 8 \
---readFilesIn $readonefile $readtwofile \
+--readFilesIn $readonefile \
 --readFilesCommand zcat \
 --outFileNamePrefix $outprefix \
 --outSAMtype BAM SortedByCoordinate \
 --quantMode TranscriptomeSAM GeneCounts
 ```
 
+Then, I ran the script:
+
+```
+sbatch starCount.qsh
+```
+
+This produced a number of files, the most important of which are
