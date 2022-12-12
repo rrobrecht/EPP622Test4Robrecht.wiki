@@ -10,6 +10,13 @@ cd 0_raw_data
 ln -s /lustre/isaac/proj/UTK0208/test4/raw_data/*.fastq .
 ```
 
+To get the number of reads from each sample, I used the following command:
+
+```
+grep -c '@' *.fastq > readcounts.txt
+cat readcounts.txt
+```
+
 # Part 2: FastQC
 
 Data in hand, it was time to check out the quality with FastQC. First, I made a new folder for that under /lustre/isaac/proj/UTK0208/test4/analysis/rrobrech/:
@@ -59,11 +66,13 @@ ln -s /lustre/isaac/proj/UTK0208/rnaseq/raw_data/STAR_gtf_idx .
 ln -s ../0_raw_data/*.fastq .
 ```
 
-Before writing the script, I made a file that contained the names of all the `.fastq` files:
+Before writing the script that would map the RNAseq reads to the reference genome, I made a file that contained the names of all the `.fastq` files so I could make a task array:
 
 ```
 ls *.fastq > filenames.txt
 ```
+
+The task array will be used to run STAR on all `.fastq` files using just one script.
 
 Now, for the script. In a file named `starCount.qsh`, I entered the following:
 
@@ -107,3 +116,71 @@ sbatch starCount.qsh
 ```
 
 This produced a number of files, the most important of which are
+
+# Part 4: Salmon
+
+To start, I made a new folder in `/lustre/isaac/proj/UTK0208/test4/analysis/rrobrech/`:
+
+```
+mkdir 3_salmon
+cd 3_salmon
+```
+
+Next, I made some symbolic links to the data and to the already indexed salmon reference genome:
+
+```
+ln -s ../0_raw_data/*.fastq .
+ln -s /lustre/isaac/proj/UTK0208/rnaseq/raw_data/salmon_transcripts_index .
+```
+
+Similar to last time, we need our batch array to map every sample with one script. I copied it over to this folder:
+
+```
+cp ../2_star/filenames.txt .
+```
+
+Next up, the submission script to have salmon map the samples! In a new file called `salmon.qsh`:
+
+```
+#!/bin/bash
+#SBATCH -J salmonTA
+#SBATCH --nodes=1
+#SBATCH --ntasks=4
+#SBATCH -A ISAAC-UTK0208
+#SBATCH -p condo-epp622
+#SBATCH -q condo
+#SBATCH -t 00:20:00
+#SBATCH --mem-per-cpu=8G
+#SBATCH --array=1-12
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=rrobrech@vols.utk.edu
+
+readonefile=$(sed -n -e "${SLURM_ARRAY_TASK_ID} p" filenames.txt)
+echo "readonefile is $readonefile"
+
+quantdir=$(echo $readonefile | sed 's/.fastq/_quant/')
+echo "quantdir is $quantdir"
+
+time \
+/lustre/isaac/proj/UTK0208/rnaseq/software/salmon-1.9.0_linux_x86_64/bin/salmon \
+quant \
+-i salmon_transcripts_index \
+-l IU \
+-r $readonefile \
+--validateMappings \
+-o $quantdir \
+--threads 8
+```
+
+One thing to note about this script: It's been changed from the one used in lab to have a single `-r` flag instead of the `-1` and `-2` flags. This indicates that this is single-end data instead of paired-end data.
+
+Then, I ran the script with `sbatch`.
+
+Next, I needed to pull out the results that are in my accompanying document. Starting with mapping rate:
+
+```
+grep 'Mapping rate' slurm*
+```
+
+Next, to find 
+
