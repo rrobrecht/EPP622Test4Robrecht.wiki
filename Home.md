@@ -268,7 +268,7 @@ The number we're looking for is in the last column. The results of this can be f
 
 I personally find writing whole sentences in excel docs annoying and making a whole word doc to answer one question seemed silly, so I'm going to do the write-up here! This is the question:
 
-## Analyze the pattern of reads mapped by STAR to single genes vs the reads mapped salmon to transcripts. Are more reads overall being mapped by STAR or Salmon? For the two genes with more than one transcript, is there a dominant transcript across samples?
+### Analyze the pattern of reads mapped by STAR to single genes vs the reads mapped salmon to transcripts. Are more reads overall being mapped by STAR or Salmon? For the two genes with more than one transcript, is there a dominant transcript across samples?
 
 It seems that generally, more reads overall are being mapped to salmon. For the genes with more than one transcript in salmon, Prupe.1G531100.1 has more reads than Prupe.1G531100.2, while the three forms of Prupe.1G549600 seem to vary as to which transcript has more reads depending on the sample.  
 
